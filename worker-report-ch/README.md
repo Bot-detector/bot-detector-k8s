@@ -16,18 +16,13 @@ can replay a batch.
 1. Merge these manifests into the Kubernetes repo's `develop` branch with
    zero replicas. The application workflow checks the command in
    `worker-report-ch/deployment.yaml` on that branch before building.
-2. Confirm the production ClickHouse HTTP endpoint and provision
-   `analytics.report_events` with the application schema. Grant the configured
-   user (`default` unless changed in the Deployment) INSERT access. Verify
-   network access from `bd-prd` to ClickHouse and Kafka, including permission
-   to read the topic and join the group. Configure any object storage on
-   ClickHouse itself. The worker needs no S3 credentials.
-3. No production ClickHouse URL or matching Secret is defined in this repo.
-   Create Secret `worker-report-ch` in `bd-prd` using the
-   [repository secret instructions](../README.md#secrets). Set
-   `CLICKHOUSE_URL` to the full HTTP(S) base URL with scheme and HTTP port,
-   without embedded credentials, and `CLICKHOUSE_PASSWORD` to the user's
-   password. Keep plaintext out of Git.
+2. Follow the [ClickHouse setup](../database/clickhouse/README.md) to create
+   the Secrets in both namespaces and register the database Application.
+   Wait for the server to become ready. The worker connects as
+   `report_writer` over HTTP and only needs INSERT on `analytics.report_events`.
+   S3 credentials stay in the database namespace.
+3. Verify connectivity from `bd-prd` to `clickhouse.database.svc:8123` and
+   Kafka, including permission to read the topic and join the group.
 4. Once the application changes are on `develop`, dispatch
    `worker_report_ch.yml` there with **deploy to prd**. Merge the resulting
    image PR into Kubernetes `develop`. Confirm the first container now uses

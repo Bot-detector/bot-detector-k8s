@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: clickhouse
+spec:
+  serviceName: clickhouse
+  replicas: 1
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: clickhouse
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: clickhouse
+    spec:
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: clickhouse
+          image: clickhouse/clickhouse-server:26.10.3.7
+          resources:
+            requests:
+              cpu: "1"
+              memory: 4Gi
+          ports:
+            - name: http
+              containerPort: 8123
+          env:
+            - name: REPORT_WRITER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: worker-report-ch
+                  key: CLICKHOUSE_PASSWORD
+            - name: CLICKHOUSE_S3_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: clickhouse-s3
+                  key: CLICKHOUSE_S3_ENDPOINT
+            - name: CLICKHOUSE_S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: clickhouse-s3
+                  key: CLICKHOUSE_S3_ACCESS_KEY
+            - name: CLICKHOUSE_S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: clickhouse-s3
+                  key: CLICKHOUSE_S3_SECRET_KEY
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - clickhouse-client --query 'EXISTS TABLE analytics.report_events' | grep -qx 1
+            periodSeconds: 15
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/clickhouse
+            - name: config
+              mountPath: /etc/clickhouse-server/config.d/storage.xml
+              subPath: storage.xml
+              readOnly: true
+            - name: config
+              mountPath: /etc/clickhouse-server/users.d/writer.xml
+              subPath: writer.xml
+              readOnly: true
+            - name: config
+              mountPath: /docker-entrypoint-initdb.d/reports.sql
+              subPath: reports.sql
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: clickhouse-config
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: zfs
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 100Gi

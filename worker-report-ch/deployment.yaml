@@ -46,7 +46,7 @@ spec:
                   name: worker-report-ch
                   key: CLICKHOUSE_URL
             - name: CLICKHOUSE_USER
-              value: "default"
+              value: "report_writer"
             - name: CLICKHOUSE_PASSWORD
               valueFrom:
                 secretKeyRef:

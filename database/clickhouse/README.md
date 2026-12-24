@@ -7,7 +7,7 @@ trusted cluster network. The worker sends credentials over plain HTTP.
 
 ## Before syncing
 
-- Confirm the `zfs` StorageClass can dynamically provision a 100 GiB
+- Confirm the `zfs` StorageClass can dynamically provision a 50 GiB
   ReadWriteOnce claim and the node has room for 1 CPU and 4 GiB RAM requested.
   These are starting sizes. Monitor usage during Kafka catch-up.
 - Prepare a dedicated, existing bucket with list, read, write and delete

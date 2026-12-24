@@ -1,0 +1,13 @@
+<clickhouse>
+  <users>
+    <report_writer>
+      <password from_env="REPORT_WRITER_PASSWORD"/>
+      <networks><ip>::/0</ip></networks>
+      <profile>default</profile>
+      <quota>default</quota>
+      <grants>
+        <query>GRANT INSERT ON analytics.report_events</query>
+      </grants>
+    </report_writer>
+  </users>
+</clickhouse>

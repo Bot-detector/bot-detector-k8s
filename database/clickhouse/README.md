@@ -15,13 +15,29 @@ trusted cluster network. The worker sends credentials over plain HTTP.
   retained PVC and bucket together. The PVC holds hot parts, the 10 GiB
   cache and metadata needed to locate S3 objects. Back up both tiers.
   This single instance has no failover. Do not increase its replica count.
-- Ensure both namespaces exist. Run the following in Bash against the intended
-  cluster. Use a new, nonempty writer password. If you already created the
-  worker Secret, reuse its password here or rotate both copies together.
+## Create the database accounts
+
+| Account | Environment variables in the ClickHouse pod | Access |
+|---|---|---|
+| `default` | `CLICKHOUSE_PASSWORD` from `database/clickhouse-admin`, `CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1` | Database administration |
+| `report_writer` | `REPORT_WRITER_PASSWORD` from `database/worker-report-ch` | INSERT on `analytics.report_events` |
+
+The container entrypoint configures the `default` database account with the
+Secret password on startup. Unlike the image's passwordless default, it stays
+reachable on the cluster network, so keep that network trusted. The mounted
+`writer.xml` creates `report_writer` from its environment variable.
+The worker Deployment sets `CLICKHOUSE_USER=report_writer` and reads the
+same password from `bd-prd/worker-report-ch`.
+
+Ensure both namespaces exist and select the intended cluster context. Run
+this block in Bash. Choose separate nonempty passwords. If the worker Secret
+already exists, reuse its password or rotate both copies together.
 
 ```bash
 (
   set -euo pipefail
+  read -rsp 'ClickHouse admin password: ' admin
+  echo
   read -rsp 'Report writer password: ' writer
   echo
   read -rp 'Bucket endpoint including bucket and trailing slash: ' endpoint
@@ -29,7 +45,7 @@ trusted cluster network. The worker sends credentials over plain HTTP.
   echo
   read -rsp 'S3 secret key: ' secret
   echo
-  : "${writer:?}" "${endpoint:?}" "${access:?}" "${secret:?}"
+  : "${admin:?}" "${writer:?}" "${endpoint:?}" "${access:?}" "${secret:?}"
 
   apply_secret() {
     kubectl -n "$1" create secret generic "$2" --from-env-file=/dev/stdin \
@@ -37,6 +53,7 @@ trusted cluster network. The worker sends credentials over plain HTTP.
   }
   printf 'CLICKHOUSE_S3_ENDPOINT=%s\nCLICKHOUSE_S3_ACCESS_KEY=%s\nCLICKHOUSE_S3_SECRET_KEY=%s\n' \
     "$endpoint" "$access" "$secret" | apply_secret database clickhouse-s3
+  printf 'CLICKHOUSE_PASSWORD=%s\n' "$admin" | apply_secret database clickhouse-admin
   printf 'CLICKHOUSE_PASSWORD=%s\n' "$writer" | apply_secret database worker-report-ch
   printf 'CLICKHOUSE_PASSWORD=%s\nCLICKHOUSE_URL=http://clickhouse.database.svc:8123\n' \
     "$writer" | apply_secret bd-prd worker-report-ch
@@ -50,19 +67,40 @@ after rotating Secrets because they load credentials from environment variables.
 ## Bootstrap and verification
 
 Register the database Application after provisioning storage and credentials.
-The image restricts the default user to localhost. The separate `report_writer`
-account has only INSERT on the report table. Check readiness and the schema
-before [enabling the worker](../../worker-report-ch/README.md).
+Kustomize mounts `reports.sql` at `/docker-entrypoint-initdb.d/reports.sql`.
+On a fresh PVC, the image entrypoint creates `analytics.report_events` with
+the SSD-to-S3 policy. The reports worker needs this table. The application
+repo also ships optional highscore, heatmap and equipment SQL for local use.
+
+Run these checks before [enabling the worker](../../worker-report-ch/README.md).
 
 ```bash
 kubectl -n database rollout status statefulset/clickhouse
-kubectl -n database exec clickhouse-0 -- clickhouse-client --query 'SHOW CREATE TABLE analytics.report_events'
-kubectl -n database exec clickhouse-0 -- clickhouse-client --query 'SHOW GRANTS FOR report_writer'
+kubectl -n database exec clickhouse-0 -- sh -ec '
+  clickhouse-client --host 127.0.0.1 --user default \
+    --password "$CLICKHOUSE_PASSWORD" --multiquery --query "
+      SHOW CREATE TABLE analytics.report_events;
+      SHOW GRANTS FOR report_writer;
+    "
+'
 ```
 
-The image, storage policy and report table follow the application repo's
-`development/clickhouse/docker-compose.yml`, `storage.xml` and the report DDL
-in `initdb/01_analytics.sql`. Only the report table is bootstrapped.
-The entrypoint runs SQL on fresh storage. Plan explicit migrations for
-existing data. Parts can move to S3 after one hour, or earlier for large
+The account configuration loads on each startup. The schema init normally
+runs only on fresh storage. If an existing PVC has no reports table, apply
+the same idempotent SQL explicitly from the Kubernetes repository root.
+
+```bash
+kubectl -n database exec -i clickhouse-0 -- sh -ec '
+  exec clickhouse-client --host 127.0.0.1 --user default \
+    --password "$CLICKHOUSE_PASSWORD" --multiquery
+' < database/clickhouse/reports.sql
+```
+
+Existing tables keep their schema when that SQL runs. If a PVC was initialized
+with the older `plane` column, confirm it matches `z` before dropping the
+duplicate with `ALTER TABLE analytics.report_events DROP COLUMN IF EXISTS plane`
+as the admin user.
+
+The report DDL follows `_infra/_clickhouse/initdb/01_analytics.sql` in the
+application repo. Parts can move to S3 after one hour, or earlier for large
 parts. The table deletes reports after 90 days based on event time.

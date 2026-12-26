@@ -1,3 +1,4 @@
+-- Keep this report DDL in sync with _infra/_clickhouse/initdb/01_analytics.sql.
 CREATE DATABASE IF NOT EXISTS analytics;
 
 CREATE TABLE IF NOT EXISTS analytics.report_events
@@ -10,7 +11,6 @@ CREATE TABLE IF NOT EXISTS analytics.report_events
     x                Int32,
     y                Int32,
     z                Int32,
-    plane            UInt8,
     world_number     UInt16,
     on_members_world UInt8,
     on_pvp_world     UInt8,

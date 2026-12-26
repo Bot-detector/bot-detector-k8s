@@ -78,7 +78,8 @@ time-scoped heatmaps and drill-downs prune through the primary key, since
 `region_id` is the second ORDER BY column. There is no minmax on
 `equip_ge_value` because minmax indexes do not support `Nullable`
 columns; drop the Nullable first if range filters on GE value matter.
-On a deployment with existing data, materialize the new indexes with
-`ALTER TABLE analytics.report_events MATERIALIZE INDEX` per added index;
-fresh storage gets them at creation from `reports.sql`. The application
+On a deployment with existing data, run
+`database/clickhouse/migrations/001_report_events_skip_indexes.sql`
+instead; it adds and materializes each new index. Fresh storage gets them
+at creation from `reports.sql`. The application
 repo keeps a matching dev DDL in `development/clickhouse/initdb/`.

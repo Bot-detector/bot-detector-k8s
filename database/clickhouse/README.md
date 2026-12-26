@@ -69,8 +69,7 @@ after rotating Secrets because they load credentials from environment variables.
 Register the database Application after provisioning storage and credentials.
 Kustomize mounts `reports.sql` at `/docker-entrypoint-initdb.d/reports.sql`.
 On a fresh PVC, the image entrypoint creates `analytics.report_events` with
-the SSD-to-S3 policy. The reports worker needs this table. The application
-repo also ships optional highscore, heatmap and equipment SQL for local use.
+the SSD-to-S3 policy. The reports worker needs this table.
 
 Run these checks before [enabling the worker](../../worker-report-ch/README.md).
 

@@ -70,11 +70,12 @@ parts. The table deletes reports after 90 days based on event time.
 ## Index strategy
 
 Bloom-filter skip indexes cover equality lookups on `reported_id`,
-`reporting_id` and every equipment slot. They prune granules for raw
-point queries and for aggregations that carry those filters; unfiltered
-`GROUP BY` rollups gain nothing from them. `region_id` needs no index: as
-the second ORDER BY column it serves time-scoped heatmaps and region
-drill-downs through the primary key. There is no minmax on
+`reporting_id`, `region_id` and every equipment slot. They prune granules
+for raw point queries and for aggregations that carry those filters;
+unfiltered `GROUP BY` rollups gain nothing from them. For `region_id` the
+index only matters on region-only lookups without a time bound;
+time-scoped heatmaps and drill-downs prune through the primary key, since
+`region_id` is the second ORDER BY column. There is no minmax on
 `equip_ge_value` because minmax indexes do not support `Nullable`
 columns; drop the Nullable first if range filters on GE value matter.
 On a deployment with existing data, materialize the new indexes with

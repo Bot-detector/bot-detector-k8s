@@ -119,4 +119,4 @@ columns; drop the Nullable first if range filters on GE value matter.
 On a deployment with existing data, materialize the new indexes with
 `ALTER TABLE analytics.report_events MATERIALIZE INDEX` per added index;
 fresh storage gets them at creation from `reports.sql`. The application
-repo keeps a matching dev DDL in `development/clickhouse/initdb/`.
+repo keeps a matching dev DDL in `_infra/_clickhouse/initdb/`.

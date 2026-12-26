@@ -28,6 +28,13 @@ spec:
             - name: http
               containerPort: 8123
           env:
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: clickhouse-admin
+                  key: CLICKHOUSE_PASSWORD
+            - name: CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT
+              value: "1"
             - name: REPORT_WRITER_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -53,7 +60,10 @@ spec:
               command:
                 - /bin/sh
                 - -ec
-                - clickhouse-client --query 'EXISTS TABLE analytics.report_events' | grep -qx 1
+                - >-
+                  clickhouse-client --host 127.0.0.1 --user default
+                  --password "$CLICKHOUSE_PASSWORD"
+                  --query 'EXISTS TABLE analytics.report_events' | grep -qx 1
             periodSeconds: 15
             timeoutSeconds: 5
           volumeMounts:

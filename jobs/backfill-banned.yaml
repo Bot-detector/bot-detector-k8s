@@ -4,11 +4,8 @@ metadata:
   name: job-backfill-banned
   namespace: bd-prd
 spec:
-  # one-shot backfill completed 2026-07-31; kept for the env/secret contract,
-  # suspended so argocd sync stays green (a Job cannot be replaced in place:
-  # spec.selector is immutable, Replace=true retried forever)
   suspend: true
-  schedule: "0 4 * * *"
+  schedule: 0 4 * * *
   jobTemplate:
     spec:
       backoffLimit: 2
@@ -57,3 +54,7 @@ spec:
                       name: job-backfill-banned
                       key: DATABASE_URL
           restartPolicy: OnFailure
+  template:
+    spec:
+      containers:
+        - image: quay.io/bot_detector/job_backfill_banned:e4e93b6

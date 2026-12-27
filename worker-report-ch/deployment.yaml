@@ -28,7 +28,7 @@ spec:
                 topologyKey: kubernetes.io/hostname
       containers:
         - name: worker-report-ch
-          image: quay.io/bot_detector/report-worker-ch:e4e93b6
+          image: quay.io/bot_detector/report-worker-ch:1cdca3a
           resources:
             requests:
               cpu: 100m

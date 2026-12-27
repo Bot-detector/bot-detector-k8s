@@ -7,7 +7,7 @@ spec:
   selector:
     matchLabels:
       app: worker-report-ch
-  replicas: 0 # Enable after the first ClickHouse image release and Secret provisioning.
+  replicas: 0
   revisionHistoryLimit: 1
   template:
     metadata:
@@ -28,7 +28,7 @@ spec:
                 topologyKey: kubernetes.io/hostname
       containers:
         - name: worker-report-ch
-          image: quay.io/bot_detector/report-worker-ch:pending-first-release
+          image: quay.io/bot_detector/report-worker-ch:6080a2b
           resources:
             requests:
               cpu: 100m
@@ -36,7 +36,8 @@ spec:
           ports:
             - name: metrics
               containerPort: 8000
-          command: ["worker_report_clickhouse"]
+          command:
+            - worker_report_clickhouse
           env:
             - name: BOOTSTRAP_SERVERS
               value: kafka-service.kafka.svc:9092
@@ -46,15 +47,15 @@ spec:
                   name: worker-report-ch
                   key: CLICKHOUSE_URL
             - name: CLICKHOUSE_USER
-              value: "report_writer"
+              value: report_writer
             - name: CLICKHOUSE_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: worker-report-ch
                   key: CLICKHOUSE_PASSWORD
             - name: MAX_BATCH_SIZE
-              value: "10000"
+              value: '10000'
             - name: MAX_INTERVAL_MS
-              value: "5000"
+              value: '5000'
             - name: METRICS_PORT
-              value: "8000"
+              value: '8000'

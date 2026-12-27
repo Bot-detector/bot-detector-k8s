@@ -28,7 +28,7 @@ spec:
                 topologyKey: kubernetes.io/hostname
       containers:
         - name: worker-report-ch
-          image: quay.io/bot_detector/report-worker-ch:6080a2b
+          image: quay.io/bot_detector/report-worker-ch:e4e93b6
           resources:
             requests:
               cpu: 100m
@@ -56,6 +56,6 @@ spec:
             - name: MAX_BATCH_SIZE
               value: '10000'
             - name: MAX_INTERVAL_MS
-              value: "100"
+              value: '100'
             - name: METRICS_PORT
               value: '8000'

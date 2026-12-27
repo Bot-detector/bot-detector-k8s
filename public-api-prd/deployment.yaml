@@ -35,7 +35,7 @@ spec:
                 topologyKey: kubernetes.io/hostname
       containers:
         - name: public-api
-          image: quay.io/bot_detector/public-api:21ef9ca
+          image: quay.io/bot_detector/public-api:e4e93b6
           resources:
             requests:
               cpu: 150m

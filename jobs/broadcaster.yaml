@@ -4,7 +4,7 @@ metadata:
   name: job-broadcaster
   namespace: bd-prd
 spec:
-  schedule: '0 22 * * *'
+  schedule: 0 22 * * *
   timeZone: Etc/UTC
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 0
@@ -31,7 +31,7 @@ spec:
                     topologyKey: kubernetes.io/hostname
           containers:
             - name: job-broadcaster
-              image: quay.io/bot_detector/job_broadcaster:a860e5d
+              image: quay.io/bot_detector/job_broadcaster:e4e93b6
               resources:
                 requests:
                   cpu: 100m

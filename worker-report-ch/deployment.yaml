@@ -55,6 +55,6 @@ spec:
             - name: MAX_BATCH_SIZE
               value: "10000"
             - name: MAX_INTERVAL_MS
-              value: "5000"
+              value: "100"
             - name: METRICS_PORT
               value: "8000"

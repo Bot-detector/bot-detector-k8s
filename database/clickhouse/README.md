@@ -69,8 +69,7 @@ after rotating Secrets because they load credentials from environment variables.
 Register the database Application after provisioning storage and credentials.
 Kustomize mounts `reports.sql` at `/docker-entrypoint-initdb.d/reports.sql`.
 On a fresh PVC, the image entrypoint creates `analytics.report_events` with
-the SSD-to-S3 policy. The reports worker needs this table. The application
-repo also ships optional highscore, heatmap and equipment SQL for local use.
+the SSD-to-S3 policy. The reports worker needs this table.
 
 Run these checks before [enabling the worker](../../worker-report-ch/README.md).
 
@@ -119,4 +118,4 @@ columns; drop the Nullable first if range filters on GE value matter.
 On a deployment with existing data, materialize the new indexes with
 `ALTER TABLE analytics.report_events MATERIALIZE INDEX` per added index;
 fresh storage gets them at creation from `reports.sql`. The application
-repo keeps a matching dev DDL in `development/clickhouse/initdb/`.
+repo keeps a matching dev DDL in `_infra/_clickhouse/initdb/`.

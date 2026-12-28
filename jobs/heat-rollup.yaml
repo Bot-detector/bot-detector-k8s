@@ -41,7 +41,10 @@ spec:
                 - name: CLICKHOUSE_URL
                   value: 'http://clickhouse.database.svc:8123/'
                 - name: CLICKHOUSE_USER
-                  value: heat_rollup
+                  valueFrom:
+                    secretKeyRef:
+                      name: job-heat-rollup
+                      key: CLICKHOUSE_USER
                 - name: CLICKHOUSE_PASSWORD
                   valueFrom:
                     secretKeyRef:

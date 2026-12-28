@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: job-heat-rollup
+  namespace: bd-prd
+spec:
+  # unsuspend once the first job_heat_rollup image lands in quay
+  suspend: true
+  schedule: '*/15 * * * *'
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: job-heat-rollup
+        spec:
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    labelSelector:
+                      matchExpressions:
+                        - key: app.kubernetes.io/name
+                          operator: In
+                          values:
+                            - mysql
+                    topologyKey: kubernetes.io/hostname
+          containers:
+            - name: job-heat-rollup
+              image: quay.io/bot_detector/job_heat_rollup:<short-sha>
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 150Mi
+                limits:
+                  cpu: '1'
+                  memory: 2Gi
+              env:
+                - name: CLICKHOUSE_URL
+                  value: 'http://clickhouse.database.svc:8123/'
+                - name: CLICKHOUSE_USER
+                  value: default
+                - name: CLICKHOUSE_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: job-heat-rollup
+                      key: CLICKHOUSE_PASSWORD
+                - name: PROMOTION_MARGIN_MINUTES
+                  value: '30'
+          restartPolicy: OnFailure

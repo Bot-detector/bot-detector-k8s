@@ -4,7 +4,6 @@ metadata:
   name: job-heat-rollup
   namespace: bd-prd
 spec:
-  # unsuspend once the first job_heat_rollup image lands in quay
   suspend: true
   schedule: '*/15 * * * *'
   concurrencyPolicy: Forbid
@@ -29,7 +28,7 @@ spec:
                     topologyKey: kubernetes.io/hostname
           containers:
             - name: job-heat-rollup
-              image: quay.io/bot_detector/job_heat_rollup:<short-sha>
+              image: quay.io/bot_detector/job_heat_rollup:1f89e22
               resources:
                 requests:
                   cpu: 100m
@@ -39,7 +38,7 @@ spec:
                   memory: 2Gi
               env:
                 - name: CLICKHOUSE_URL
-                  value: 'http://clickhouse.database.svc:8123/'
+                  value: http://clickhouse.database.svc:8123/
                 - name: CLICKHOUSE_USER
                   valueFrom:
                     secretKeyRef:
